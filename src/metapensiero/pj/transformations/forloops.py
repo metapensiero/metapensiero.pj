@@ -18,15 +18,28 @@ from ..js_ast import (
     JSForStatement,
     JSForeachStatement,
     JSForofStatement,
+    JSIfExp,
     JSIfStatement,
     JSName,
     JSNum,
     JSOpAdd,
+    JSOpGt,
     JSOpLt,
     JSStatements,
     JSSubscript,
     JSVarStatement,
 )
+
+
+def _const_number(node):
+    """Return the numeric value when ``node`` is a constant number literal."""
+    try:
+        value = ast.literal_eval(node)
+    except (ValueError, TypeError):
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    return None
 
 
 def For_range(t, x):
@@ -62,14 +75,30 @@ def For_range(t, x):
             step = x.iter.args[2]
 
         bound_name = t.new_name()
+        var_names = [name.id, bound_name]
+        var_values = [start, bound]
+
+        step_val = 1 if len(x.iter.args) < 3 else _const_number(step)
+        if step_val is not None:
+            cmp_op = JSOpGt() if step_val < 0 else JSOpLt()
+            cond = JSBinOp(JSName(name.id), cmp_op, JSName(bound_name))
+            step_expr = step
+        else:
+            step_name = t.new_name()
+            var_names.append(step_name)
+            var_values.append(step)
+            cond = JSIfExp(
+                JSBinOp(JSName(step_name), JSOpGt(), JSNum(0)),
+                JSBinOp(JSName(name.id), JSOpLt(), JSName(bound_name)),
+                JSBinOp(JSName(name.id), JSOpGt(), JSName(bound_name)),
+            )
+            step_expr = JSName(step_name)
 
         return JSForStatement(
-            JSVarStatement(
-                [name.id, bound_name],
-                [start, bound]),
-            JSBinOp(JSName(name.id), JSOpLt(), JSName(bound_name)),
+            JSVarStatement(var_names, var_values),
+            cond,
             JSAugAssignStatement(
-                JSName(name.id), JSOpAdd(), step),
+                JSName(name.id), JSOpAdd(), step_expr),
             body
         )
 
