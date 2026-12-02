@@ -96,7 +96,7 @@ def Assign_all(t, x):
                          'Must be a string literal.')])
 
 
-def AugAssign(t, x):
+def AugAssign_default(t, x):
     return JSAugAssignStatement(x.target, x.op, x.value)
 
 
