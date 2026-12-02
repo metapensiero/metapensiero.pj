@@ -26,6 +26,7 @@ from ..js_ast import (
     JSNamedImport,
     JSNull,
     JSNum,
+    JSOpDiv,
     JSOpIn,
     JSOpInstanceof,
     JSOpNot,
@@ -56,6 +57,7 @@ from .obvious import (
     Assign_all,
     Assign_default,
     Attribute_default,
+    AugAssign_default,
     BinOp_default,
     Call_default,
     Compare_default,
@@ -78,6 +80,16 @@ def Expr_docstring(t, x):
 Expr = [Expr_docstring, Expr_default]
 
 
+# <code>2//3</code> &rarr; <code>Math.floor((2 / 3))</code>
+def BinOp_floor(t, x):
+    if isinstance(x.op, ast.FloorDiv):
+        return JSCall(
+            JSAttribute(
+                JSName('Math'),
+                'floor'),
+            [JSBinOp(x.left, JSOpDiv(), x.right)])
+
+
 # <code>2**3</code> &rarr; <code>Math.pow(2, 3)</code>
 def BinOp_pow(t, x):
     if isinstance(x.op, ast.Pow):
@@ -88,7 +100,22 @@ def BinOp_pow(t, x):
             [x.left, x.right])
 
 
-BinOp = [BinOp_pow, BinOp_default]
+BinOp = [BinOp_floor, BinOp_pow, BinOp_default]
+
+
+def AugAssign_floor(t, x):
+    if isinstance(x.op, ast.FloorDiv):
+        return JSExpressionStatement(
+            JSAssignmentExpression(
+                x.target,
+                JSCall(
+                    JSAttribute(
+                        JSName('Math'),
+                        'floor'),
+                    [JSBinOp(x.target, JSOpDiv(), x.value)])))
+
+
+AugAssign = [AugAssign_floor, AugAssign_default]
 
 
 # <code>self</code> &rarr; <code>this</code>
