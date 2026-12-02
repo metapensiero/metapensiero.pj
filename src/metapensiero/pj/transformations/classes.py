@@ -153,12 +153,11 @@ def ClassDef_default(t, x):
     # all the other kind of members which are assigned stuff
     assigns = [e for e in body if isinstance(e, assign_types)]
 
-    # Each FunctionDef must have self as its first arg
-    # silly check for methods
+    # Each FunctionDef must have at least one arg for the instance/class
     for node in fn_body:
         arg_names = [arg.arg for arg in node.args.args]
-        t.unsupported(node, len(arg_names) == 0 or arg_names[0] != 'self',
-                      "First arg on method must be 'self'")
+        t.unsupported(node, len(arg_names) == 0,
+                      "Method must have at least one argument")
 
     # TODO: better express this... find if the constructor has to be the first
     # as per ES6 doc

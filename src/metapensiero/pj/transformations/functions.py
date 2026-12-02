@@ -79,7 +79,10 @@ def FunctionDef(t, x, fwrapper=None, mwrapper=None):
     # get positional arg names and trim self if present
     arg_names = [arg.arg for arg in x.args.args]
     if is_method or (len(arg_names) > 0 and arg_names[0] == 'self'):
+        first_arg = arg_names[0] if arg_names else None
         arg_names = arg_names[1:]
+    else:
+        first_arg = None
 
 
     acc = JSRest(x.args.vararg.arg) if x.args.vararg else None
@@ -124,6 +127,11 @@ def FunctionDef(t, x, fwrapper=None, mwrapper=None):
     local_vars = list((set(body_local_names(body)) - set(arg_names)) -
                       set(kw_names) - upper_vars)
     t.ctx['vars'] = upper_vars | set(local_vars)
+    if is_method:
+        t.ctx['self_name'] = first_arg
+    elif t.ctx.get('self_name') in (set(arg_names) | set(kw_names) |
+                                    set(local_vars)):
+        t.ctx['self_name'] = None
     if len(local_vars) > 0:
         local_vars.sort()
         body = JSStatements(

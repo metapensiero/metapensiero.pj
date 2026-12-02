@@ -93,7 +93,7 @@ BinOp = [BinOp_pow, BinOp_default]
 
 # <code>self</code> &rarr; <code>this</code>
 def Name_self(t, x):
-    if x.id == 'self':
+    if x.id == 'self' or x.id == t.ctx.get('self_name'):
         return JSThis()
 
 
